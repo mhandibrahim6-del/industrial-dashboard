@@ -33,7 +33,7 @@ def detect_anomalies(df: pd.DataFrame, contamination: float = 0.05) -> pd.DataFr
         g["anomaly_score"] = -model.fit(X_scaled).score_samples(X_scaled)
         g["is_anomaly"]    = model.predict(X_scaled) == -1
 
-        # Risk level from score percentile
+        
         p33 = g["anomaly_score"].quantile(0.33)
         p66 = g["anomaly_score"].quantile(0.66)
         g["risk_level"] = g["anomaly_score"].apply(
@@ -74,7 +74,7 @@ def rolling_health_score(df: pd.DataFrame, window: int = 8) -> pd.DataFrame:
     out = []
     for machine, g in df.groupby("machine_id"):
         g = g.sort_values("timestamp").copy()
-        # Normalize each indicator to [0, 1] range (lower is worse)
+        
         temp_norm    = 1 - (g["temperature"]   / g["temperature"].max())
         defect_norm  = 1 - (g["defect_rate"]   / max(g["defect_rate"].max(), 1))
         energy_norm  = 1 - (g["energy_kwh"]    / g["energy_kwh"].max())
