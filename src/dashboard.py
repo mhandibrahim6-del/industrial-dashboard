@@ -23,7 +23,6 @@ from simulator import simulate, compute_oee
 from analyzer import detect_anomalies, compute_kpis, rolling_health_score
 
 
-# ─── Data preparation ────────────────────────────────────────────────────────
 
 print("Generating production data...")
 RAW_DF = simulate(days=30)
@@ -36,7 +35,6 @@ MACHINES = sorted(RAW_DF["machine_id"].unique())
 DATE_MIN = RAW_DF["timestamp"].min().date()
 DATE_MAX = RAW_DF["timestamp"].max().date()
 
-# ─── Colour palette ──────────────────────────────────────────────────────────
 
 COLORS = {
     "bg":          "#0d1117",
@@ -60,7 +58,6 @@ PLOT_LAYOUT = dict(
 )
 
 
-# ─── Helper components ───────────────────────────────────────────────────────
 
 def kpi_card(title: str, value, unit: str = "", color: str = "primary", icon: str = ""):
     return dbc.Card([
@@ -72,13 +69,13 @@ def kpi_card(title: str, value, unit: str = "", color: str = "primary", icon: st
     ], style={"background": COLORS["card"], "border": f"1px solid {COLORS['border']}", "borderRadius": "8px"})
 
 
-# ─── App layout ──────────────────────────────────────────────────────────────
+
 
 app = Dash(__name__, external_stylesheets=[dbc.themes.DARKLY], title="Industrial Dashboard")
 
 app.layout = dbc.Container([
 
-    # Header
+    
     dbc.Row([
         dbc.Col([
             html.Div([
@@ -95,7 +92,7 @@ app.layout = dbc.Container([
         ], width=4),
     ], className="mb-3 mt-3 align-items-center"),
 
-    # Filters
+    
     dbc.Card([
         dbc.CardBody([
             dbc.Row([
@@ -136,34 +133,34 @@ app.layout = dbc.Container([
         ])
     ], style={"background": COLORS["card"], "border": f"1px solid {COLORS['border']}", "borderRadius": "8px", "marginBottom": "16px"}),
 
-    # KPI Cards
+    
     dbc.Row(id="kpi-row", className="mb-3 g-2"),
 
-    # Row 1: Production timeline + OEE gauge
+    
     dbc.Row([
         dbc.Col(dcc.Graph(id="production-timeline", style={"height": "320px"}), width=8),
         dbc.Col(dcc.Graph(id="oee-gauge",            style={"height": "320px"}), width=4),
     ], className="mb-3"),
 
-    # Row 2: Temperature heatmap + Defect rate
+    
     dbc.Row([
         dbc.Col(dcc.Graph(id="temp-heatmap",  style={"height": "300px"}), width=6),
         dbc.Col(dcc.Graph(id="defect-chart",  style={"height": "300px"}), width=6),
     ], className="mb-3"),
 
-    # Row 3: Anomaly scatter + Health score
+    
     dbc.Row([
         dbc.Col(dcc.Graph(id="anomaly-scatter", style={"height": "300px"}), width=7),
         dbc.Col(dcc.Graph(id="health-score",    style={"height": "300px"}), width=5),
     ], className="mb-3"),
 
-    # Row 4: Energy consumption + Shift comparison
+    
     dbc.Row([
         dbc.Col(dcc.Graph(id="energy-chart",  style={"height": "280px"}), width=6),
         dbc.Col(dcc.Graph(id="shift-radar",   style={"height": "280px"}), width=6),
     ], className="mb-3"),
 
-    # Anomaly alerts table
+    
     dbc.Card([
         dbc.CardHeader(html.H6("⚠ Recent Anomaly Alerts", style={"color": COLORS["danger"], "margin": 0}),
                        style={"background": COLORS["card"], "border": f"1px solid {COLORS['border']}"}),
@@ -173,7 +170,6 @@ app.layout = dbc.Container([
 ], fluid=True, style={"backgroundColor": COLORS["bg"], "minHeight": "100vh", "fontFamily": "Segoe UI, sans-serif"})
 
 
-# ─── Callbacks ───────────────────────────────────────────────────────────────
 
 def _filter(machine, start_date, end_date, shift):
     df = RAW_DF.copy()
@@ -218,7 +214,7 @@ def update_all(machine, start_date, end_date, shift):
 
     kpis = compute_kpis(df)
 
-    # ── KPI Cards ──────────────────────────────────────────────────
+  
     cards = [
         dbc.Col(kpi_card("Production",    f"{kpis['total_production']:,}", " pcs", "success",  "📦"), width=2),
         dbc.Col(kpi_card("Quality Rate",  f"{kpis['quality_rate']}",        "%",   "primary",  "✅"), width=2),
@@ -228,7 +224,7 @@ def update_all(machine, start_date, end_date, shift):
         dbc.Col(kpi_card("Energy",        f"{kpis['energy_kwh']:,}",        " kWh","muted",    "⚡"), width=2),
     ]
 
-    # ── Production Timeline ─────────────────────────────────────────
+   
     prod_daily = (
         df.groupby([df["timestamp"].dt.date, "machine_id"])["production_count"]
         .sum().reset_index()
@@ -241,7 +237,7 @@ def update_all(machine, start_date, end_date, shift):
     )
     fig_prod.update_layout(**PLOT_LAYOUT)
 
-    # ── OEE Gauge ──────────────────────────────────────────────────
+    
     oee_val = OEE_DF["oee"].mean()
     fig_oee = go.Figure(go.Indicator(
         mode="gauge+number+delta",
@@ -262,7 +258,7 @@ def update_all(machine, start_date, end_date, shift):
     ))
     fig_oee.update_layout(**PLOT_LAYOUT, height=300)
 
-    # ── Temperature Heatmap ─────────────────────────────────────────
+   
     temp_pivot = (
         df.groupby([df["timestamp"].dt.hour, "machine_id"])["temperature"]
         .mean().unstack(fill_value=0)
@@ -275,7 +271,7 @@ def update_all(machine, start_date, end_date, shift):
     fig_temp.update_layout(**PLOT_LAYOUT, title="Avg Temperature by Hour & Machine",
                            xaxis_title="Machine", yaxis_title="Hour of Day")
 
-    # ── Defect Rate ─────────────────────────────────────────────────
+   
     defect_daily = df.groupby(df["timestamp"].dt.date)["defect_rate"].mean().reset_index()
     defect_daily.columns = ["date", "defect_rate"]
     fig_defect = px.bar(defect_daily, x="date", y="defect_rate",
@@ -285,7 +281,7 @@ def update_all(machine, start_date, end_date, shift):
     fig_defect.add_hline(y=3, line_dash="dash", line_color=COLORS["warning"],
                          annotation_text="Threshold 3%", annotation_font_color=COLORS["warning"])
 
-    # ── Anomaly Scatter ─────────────────────────────────────────────
+   
     fig_anom = px.scatter(
         df, x="timestamp", y="temperature", color="risk_level",
         symbol="machine_id", size="defect_rate",
@@ -295,7 +291,7 @@ def update_all(machine, start_date, end_date, shift):
     )
     fig_anom.update_layout(**PLOT_LAYOUT)
 
-    # ── Machine Health Score ────────────────────────────────────────
+  
     health_latest = (
         df.groupby("machine_id")
         .apply(lambda g: g.sort_values("timestamp").iloc[-1]["health_score"])
@@ -311,7 +307,7 @@ def update_all(machine, start_date, end_date, shift):
     fig_health.update_layout(**PLOT_LAYOUT, title="Current Machine Health Score",
                              yaxis=dict(range=[0, 110]), yaxis_title="Health (%)")
 
-    # ── Energy Consumption ──────────────────────────────────────────
+   
     energy_daily = df.groupby([df["timestamp"].dt.date, "machine_id"])["energy_kwh"].sum().reset_index()
     energy_daily.columns = ["date", "machine_id", "energy_kwh"]
     fig_energy = px.line(energy_daily, x="date", y="energy_kwh", color="machine_id",
@@ -319,7 +315,7 @@ def update_all(machine, start_date, end_date, shift):
                          color_discrete_sequence=COLORS["machines"])
     fig_energy.update_layout(**PLOT_LAYOUT)
 
-    # ── Shift Radar ─────────────────────────────────────────────────
+   
     shift_stats = df.groupby("shift").agg(
         production=("production_count", "mean"),
         quality=("defect_rate", lambda x: 100 - x.mean()),
@@ -349,7 +345,7 @@ def update_all(machine, start_date, end_date, shift):
                                 radialaxis=dict(color=COLORS["muted"], range=[0, 100]),
                             ))
 
-    # ── Anomaly Table ───────────────────────────────────────────────
+    
     anomalies = (
         df[df["is_anomaly"]]
         .sort_values("timestamp", ascending=False)
@@ -380,7 +376,6 @@ def update_all(machine, start_date, end_date, shift):
     return cards, fig_prod, fig_oee, fig_temp, fig_defect, fig_anom, fig_health, fig_energy, fig_radar, table
 
 
-# ─── Entry point ─────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     print("Starting Industrial Dashboard at http://127.0.0.1:8050")
